@@ -88,7 +88,7 @@ class PointGreyCamera(Camera):
     Point Grey Camera. Uses Spinnaker (PySpin)
     """
     def __init__(self, **kwargs):
-        super().__init__()
+        super().__init__(**kwargs)
         
     def initialize(self, **kwargs):
         self.system = PySpin.System.GetInstance()
@@ -123,7 +123,7 @@ class AVTCamera(Camera):
     """
 
     def __init__(self, **kwargs):
-        super().__init__()
+        super().__init__(**kwargs)
         self.vimba = None
         self.frame = None
 
@@ -164,8 +164,8 @@ class DummyCamera(Camera):
     """
     Load video of an embedded fish, and return frames
     """
-    def __init__(self, dummy_video_path, **kwargs):
-        super().__init__()
+    def __init__(self, dummy_video_path,  **kwargs):
+        super().__init__(**kwargs)
         self.video = None
         self.frame_counter = 0
         self.video_path = dummy_video_path
@@ -196,17 +196,17 @@ class DummyCamera(Camera):
     def close(self):
         self.video.release()
 
-def SelectCameraByName(camera_name, frame_buffer_byte_size):
+def SelectCameraByName(camera_name, **kwargs):
     """
     Main GUI program calls this function to get the camera object.
     The camera_name should be somehow specified in a config file etc.
     """
     if camera_name=='pointgrey':
-        camera = PointGreyCamera(frame_buffer_byte_size)
+        camera = PointGreyCamera(**kwargs)
     elif camera_name=='avt':
-        camera = AVTCamera(frame_buffer_byte_size)
+        camera = AVTCamera(**kwargs)
     elif camera_name=='dummy':
-        camera = DummyCamera(frame_buffer_byte_size)
+        camera = DummyCamera(**kwargs)
     else:
-        camera = Camera(frame_buffer_byte_size)
+        camera = Camera(**kwargs)
     return camera

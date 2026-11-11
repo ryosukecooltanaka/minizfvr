@@ -79,7 +79,7 @@ class MiniZFFS(QMainWindow):
         ## Select camera / create a camera object
         # The camera object runs in a separate child process, and continuously read camera frames in a while loop,
         # and put the camera frame into the shared memory, which can be accessed from other processes.
-        self.camera = SelectCameraByName(self.param.camera_type, self.param.frame_buffer_byte_size)
+        self.camera = SelectCameraByName(self.param.camera_type, **self.param.__dict__)
 
         ## Create a Tracker object
         # The Tracker object runs in a separate child process, and continuously run the tracking algorithm on the
