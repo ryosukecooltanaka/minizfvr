@@ -102,7 +102,7 @@ class MiniZFFS(QMainWindow):
         # Now that we are tracking multiple, variable numbers of fish, the size of reserved memory does not one-to-one
         # correspond to the number of time-points. Each fish x timepoint combination requires 8 byte float x 3 for x, y, angle.
         # We shape this memory in 2d array (because the #fish to track can be changed via GUI) and simply serially encode them.
-        self.tracking_memory = shared_memory.SharedMemory(create=True, name='tracking_memory', size=24*self.param.trace_length)
+        self.tracking_memory = shared_memory.SharedMemory(create=True, name='tracking_memory', size=32*self.param.trace_length)
 
         # Because we track multiple fish but do not need time stamp for each fish, I separate the buffer for time stamp (64bit)
         self.timestamp_memory = shared_memory.SharedMemory(create=True, name='timestamp_memory', size=8*self.param.trace_length)
@@ -114,8 +114,8 @@ class MiniZFFS(QMainWindow):
         ## Create numpy arrays that refers to the shared memory we allocated
         # For the raw and processed image frames, we store data as 1d array, because the shape of the frame can
         # dynamically change. We will reshape these 1d array into 2d whenever we need to perform operations on 2d.
-        self.current_raw_frame = np.ndarray((1000000,), dtype=np.uint8, buffer=self.raw_frame_memory.buf)
-        self.current_processed_frame = np.ndarray((1000000,), dtype=np.uint8, buffer=self.processed_frame_memory.buf)
+        self.current_raw_frame = np.ndarray((self.param.frame_buffer_byte_size,), dtype=np.uint8, buffer=self.raw_frame_memory.buf)
+        self.current_processed_frame = np.ndarray((self.param.frame_buffer_byte_size,), dtype=np.uint8, buffer=self.processed_frame_memory.buf)
         self.tracking_history = np.ndarray((4, self.param.trace_length), dtype=np.float64, buffer=self.tracking_memory.buf)
         self.tracking_history[:] = 0 # initialize
         self.timestamp_buffer = np.ndarray((self.param.trace_length,), dtype=np.float64, buffer=self.timestamp_memory.buf)
