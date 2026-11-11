@@ -34,12 +34,13 @@ class Camera:
     So the safest thing is to provide necessary metadata for data acquisition in the constructor, and
     do the initialization in the child process (after pickle-copy).
     """
-    def __init__(self, **kwargs):
+    def __init__(self, frame_buffer_byte_size, **kwargs):
         """
         We are setting redundant **kwargs as an argument, so we can just dump the parameter dict() to create
         camera objects, without them complaining about unexpected input arguments
         """
         self.camera = None
+        self.frame_buffer_byte_size = frame_buffer_byte_size
         self.exit_acquisition_event = mp.Event() # this is a flag used to exit while loop, shared across processes
 
 
@@ -69,7 +70,7 @@ class Camera:
         self.initialize()
         # connect to shared memory
         raw_frame_memory = shared_memory.SharedMemory(name='raw_frame_memory')
-        frame_array = np.ndarray((4000000,), dtype=np.uint8, buffer=raw_frame_memory.buf)
+        frame_array = np.ndarray((self.frame_buffer_byte_size,), dtype=np.uint8, buffer=raw_frame_memory.buf)
 
         while not self.exit_acquisition_event.is_set():
             fetch_success, frame, timestamp = self.fetch_image()
@@ -195,17 +196,17 @@ class DummyCamera(Camera):
     def close(self):
         self.video.release()
 
-def SelectCameraByName(camera_name, **kwargs):
+def SelectCameraByName(camera_name, frame_buffer_byte_size):
     """
     Main GUI program calls this function to get the camera object.
     The camera_name should be somehow specified in a config file etc.
     """
     if camera_name=='pointgrey':
-        camera = PointGreyCamera()
+        camera = PointGreyCamera(frame_buffer_byte_size)
     elif camera_name=='avt':
-        camera = AVTCamera()
+        camera = AVTCamera(frame_buffer_byte_size)
     elif camera_name=='dummy':
-        camera = DummyCamera(**kwargs)
+        camera = DummyCamera(frame_buffer_byte_size)
     else:
-        camera = Camera()
+        camera = Camera(frame_buffer_byte_size)
     return camera

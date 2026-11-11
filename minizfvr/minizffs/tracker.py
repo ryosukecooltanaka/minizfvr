@@ -191,9 +191,10 @@ class TrackerObject():
 
         # The sizes of ndarrays are hard-coded without referencing the memory size, because memory size cannot be
         # an arbitrary number and can be different from what we specified in the parent process
+
         shared_memory_shape_type_pairs = (
-            ((1000000,), np.uint8),
-            ((1000000,), np.uint8),
+            ((self.param['frame_buffer_byte_size'],), np.uint8),
+            ((self.param['frame_buffer_byte_size'],), np.uint8),
             ((3, self.param['trace_length']), np.float64),
             ((self.param['trace_length'],), np.float64),
             ((self.param['trace_length'],), np.int32)

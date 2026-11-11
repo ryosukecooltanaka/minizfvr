@@ -58,6 +58,10 @@ class FreeSwimmingParams(BaseParams):
     # and we are saving every 1 second
     trace_length: int = 10000
 
+    # frame buffer size for passing around raw camera frame between parallel processes
+    # defaulted to 1MB but overwrite from a config file when using better cameras with >1M px
+    frame_buffer_byte_size = 1000000
+
     # save related
     save_duration: float = 60.0 # in seconds
 

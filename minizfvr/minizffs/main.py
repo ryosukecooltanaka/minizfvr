@@ -79,7 +79,7 @@ class MiniZFFS(QMainWindow):
         ## Select camera / create a camera object
         # The camera object runs in a separate child process, and continuously read camera frames in a while loop,
         # and put the camera frame into the shared memory, which can be accessed from other processes.
-        self.camera = SelectCameraByName(self.param.camera_type, **self.param.__dict__)
+        self.camera = SelectCameraByName(self.param.camera_type, self.param.frame_buffer_byte_size)
 
         ## Create a Tracker object
         # The Tracker object runs in a separate child process, and continuously run the tracking algorithm on the
@@ -95,8 +95,8 @@ class MiniZFFS(QMainWindow):
 
         # Memory for raw and processed image data. Because we do not know the camera frame size until we kick-start
         # the camera process, we just reserve 1MB each for these
-        self.raw_frame_memory = shared_memory.SharedMemory(create=True, name='raw_frame_memory', size=1000000)
-        self.processed_frame_memory = shared_memory.SharedMemory(create=True, name='processed_frame_memory', size=1000000)
+        self.raw_frame_memory = shared_memory.SharedMemory(create=True, name='raw_frame_memory', size=self.param.frame_buffer_byte_size)
+        self.processed_frame_memory = shared_memory.SharedMemory(create=True, name='processed_frame_memory', size=self.param.frame_buffer_byte_size)
 
         # Memory for the history of the x, y position / angle and associated time stamps.
         # Now that we are tracking multiple, variable numbers of fish, the size of reserved memory does not one-to-one
@@ -116,7 +116,7 @@ class MiniZFFS(QMainWindow):
         # dynamically change. We will reshape these 1d array into 2d whenever we need to perform operations on 2d.
         self.current_raw_frame = np.ndarray((1000000,), dtype=np.uint8, buffer=self.raw_frame_memory.buf)
         self.current_processed_frame = np.ndarray((1000000,), dtype=np.uint8, buffer=self.processed_frame_memory.buf)
-        self.tracking_history = np.ndarray((3, self.param.trace_length), dtype=np.float64, buffer=self.tracking_memory.buf)
+        self.tracking_history = np.ndarray((4, self.param.trace_length), dtype=np.float64, buffer=self.tracking_memory.buf)
         self.tracking_history[:] = 0 # initialize
         self.timestamp_buffer = np.ndarray((self.param.trace_length,), dtype=np.float64, buffer=self.timestamp_memory.buf)
         self.timestamp_buffer[:] = 0
