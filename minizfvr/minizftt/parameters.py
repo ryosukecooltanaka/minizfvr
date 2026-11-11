@@ -39,7 +39,7 @@ class TailTrackerParams(BaseParams):
 
     # frame buffer size for passing around raw camera frame between parallel processes
     # defaulted to 1MB but overwrite from a config file when using better cameras with >1M px
-    frame_buffer_byte_size = 1000000
+    frame_buffer_byte_size: int = 1000000
 
     # communication: make sure they are the same across tracker and stim
     localhost_port: int = 6000
