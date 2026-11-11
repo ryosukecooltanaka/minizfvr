@@ -37,6 +37,10 @@ class TailTrackerParams(BaseParams):
     # visualization related parameters
     angle_trace_length: int = 1000
 
+    # frame buffer size for passing around raw camera frame between parallel processes
+    # defaulted to 1MB but overwrite from a config file when using better cameras with >1M px
+    frame_buffer_byte_size = 1000000
+
     # communication: make sure they are the same across tracker and stim
     localhost_port: int = 6000
 

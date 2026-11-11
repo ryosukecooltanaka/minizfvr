@@ -188,8 +188,8 @@ class TrackerObject():
         # The sizes of ndarrays are hard-coded without referencing the memory size, because memory size cannot be
         # an arbitrary number and can be different from what we specified in the parent process
         self.shared_arrays = dict(
-            current_raw_frame        = np.ndarray((1000000,), dtype=np.uint8, buffer=self.shared_memories['raw_frame_memory'].buf),
-            current_processed_frame  = np.ndarray((1000000,), dtype=np.uint8, buffer=self.shared_memories['processed_frame_memory'].buf),
+            current_raw_frame        = np.ndarray((self.param['frame_buffer_byte_size'],), dtype=np.uint8, buffer=self.shared_memories['raw_frame_memory'].buf),
+            current_processed_frame  = np.ndarray((self.param['frame_buffer_byte_size'],), dtype=np.uint8, buffer=self.shared_memories['processed_frame_memory'].buf),
             tracking_history   = np.ndarray((4, self.param['trace_length']), dtype=np.float64, buffer=self.shared_memories['tracking_memory'].buf),
             index_buffer = np.ndarray((self.param['trace_length'], ), dtype=np.uint32, buffer=self.shared_memories['index_memory'].buf)
         )
