@@ -6,6 +6,8 @@ Not sure if I should implement acquisition control from python -- maybe we shoul
 import numpy as np
 import cv2
 import time
+import queue
+from contextlib import ExitStack
 import multiprocessing as mp
 from multiprocessing import shared_memory
 from ..utils import encode_frame_to_array
@@ -24,6 +26,14 @@ try:
     from pymba import Vimba
 except ImportError:
     pass
+
+"""Newer AVT API"""
+try:
+    from vmbpy import FrameStatus, PixelFormat, VmbSystem
+except ImportError:
+    FrameStatus = None
+    PixelFormat = None
+    VmbSystem = None
 
 class Camera:
     """
@@ -160,6 +170,70 @@ class AVTCamera(Camera):
         self.camera.revoke_all_frames()
         self.vimba.shutdown()
 
+class AVTCameraVimbaX(Camera):
+    """
+    AVT Camera. Uses the Vimba X SDK and its vmbpy wrapper (generated wtih Copilot 2026/12/25).
+    """
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.vimba = None
+        self.camera = None
+        self.frame_queue = None
+        self._context_stack = None
+
+    def initialize(self, **kwargs):
+        if VmbSystem is None or FrameStatus is None or PixelFormat is None:
+            raise ImportError("The vmbpy package is required for AVTCameraVimbaX")
+
+        self.frame_queue = queue.Queue(maxsize=1)
+        with ExitStack() as stack:
+            self.vimba = stack.enter_context(VmbSystem.get_instance())
+            cameras = self.vimba.get_all_cameras()
+            if not cameras:
+                raise RuntimeError("No AVT camera was found by Vimba X")
+
+            self.camera = stack.enter_context(cameras[0])
+            self.camera.start_streaming(handler=self._handle_frame)
+            stack.callback(self.camera.stop_streaming)
+            self._context_stack = stack.pop_all()
+
+    def _handle_frame(self, camera, _stream, frame):
+        try:
+            if frame.get_status() == FrameStatus.Complete:
+                image_frame = frame
+                if frame.get_pixel_format() != PixelFormat.Mono8:
+                    image_frame = frame.convert_pixel_format(PixelFormat.Mono8)
+                image = image_frame.as_numpy_ndarray().copy()
+                frame_data = image, time.perf_counter()
+                try:
+                    self.frame_queue.put_nowait(frame_data)
+                except queue.Full:
+                    try:
+                        self.frame_queue.get_nowait()
+                    except queue.Empty:
+                        pass
+                    self.frame_queue.put_nowait(frame_data)
+        finally:
+            camera.queue_frame(frame)
+
+    def fetch_image(self):
+        if self.frame_queue is None:
+            raise RuntimeError("AVTCameraVimbaX has not been initialized")
+
+        try:
+            frame, timestamp = self.frame_queue.get(timeout=1.0)
+        except queue.Empty:
+            return False, None, time.perf_counter()
+        return True, frame, timestamp
+
+    def close(self):
+        if self._context_stack is not None:
+            self._context_stack.close()
+            self._context_stack = None
+        self.camera = None
+        self.vimba = None
+        self.frame_queue = None
+
 class DummyCamera(Camera):
     """
     Load video of an embedded fish, and return frames
@@ -205,6 +279,8 @@ def SelectCameraByName(camera_name, **kwargs):
         camera = PointGreyCamera(**kwargs)
     elif camera_name=='avt':
         camera = AVTCamera(**kwargs)
+    elif camera_name=='avt_vimba_x':
+        camera = AVTCameraVimbaX(**kwargs)
     elif camera_name=='dummy':
         camera = DummyCamera(**kwargs)
     else:
